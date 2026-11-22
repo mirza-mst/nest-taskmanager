@@ -10,6 +10,8 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 
 import { PrismaModule } from './prisma/prisma.module.js';
+import { UsersModule } from './users/users.module.js';
+import { AuthModule } from './auth/auth.module.js';
 
 export const { ObserveModule, ObserveInstrument } =
   createObserveModule();
@@ -30,6 +32,10 @@ export const { ObserveModule, ObserveInstrument } =
       appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
       serviceId: 'nest-crud',
     }),
+
+    UsersModule,
+
+    AuthModule,
   ],
 
   controllers: [
