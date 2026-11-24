@@ -1,46 +1,54 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post } from "@nestjs/common";
-import { dot } from "node:test/reporters";
+import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, UseGuards } from "@nestjs/common";
 import { CreateTaskDto } from "./dto/create-task.dto.js";
 import { TaskService } from "./task.service.js";
-import { get } from "http";
-import { UpdateTaskDto } from "./dto/update-task.dto.js";
 
+import { UpdateTaskDto } from "./dto/update-task.dto.js";
+import { currentUser } from "../auth/current-user.decorator.js";
+import { JwtAuthGuard } from "../auth/jwt.auth.guard.js";
+
+@UseGuards(JwtAuthGuard)
 @Controller('tasks')
 
 export class TaskController{
     constructor(private taskService:TaskService){}
 
     @Post()
-    create(@Body() dto: CreateTaskDto){
-        return this.taskService.create(dto)
+    create(@currentUser() user:{id:number}, @Body() dto: CreateTaskDto ){
+        return this.taskService.create(user.id,dto)
     }
 
     @Get()
-    findAll()
+    findAll(@currentUser() user:{id:number})
     {
-        return this.taskService.findAll()
+        return this.taskService.findAll(user.id)
     }
 
     @Get(':id')
     findOne(
+        @currentUser() user:{id:number},
         @Param('id', ParseIntPipe) id:number
     ){
         
-        return this.taskService.findOne(id)
+        return this.taskService.findOne(user.id,id)
     }
 
     @Patch(':id')
     update(
+        @currentUser() user:{id:number},
         @Param('id', ParseIntPipe) id:number,
         @Body() dto : UpdateTaskDto
     )
     {
-        return this.taskService.update(id, dto)
+        return this.taskService.update(user.id, id, dto)
     }
 
     @Delete(':id')
-    delete(@Param('id', ParseIntPipe) id:number)
+    delete(
+        @currentUser() user: {id:number},
+        @Param('id', ParseIntPipe) id:number
+        
+    )
     {
-        return this.taskService.remove(id)
+        return this.taskService.remove(user.id, id)
     }
 }

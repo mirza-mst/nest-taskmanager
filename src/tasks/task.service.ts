@@ -1,11 +1,7 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { inject } from "vitest";
-import { CreateTaskDto } from "./dto/create-task.dto.js";
-import { UnknownExportException } from "@nestjs/core/internal";
-import { UpdateTaskDto } from "./dto/update-task.dto.js";
-import { title } from "node:process";
 import { PrismaService } from "../prisma/prisma.service.js";
-import { STATUS_CODES } from "node:http";
+import { CreateTaskDto } from "./dto/create-task.dto.js";
+import { UpdateTaskDto } from "./dto/update-task.dto.js";
 
 
 
@@ -15,16 +11,11 @@ export class TaskService{
 
     constructor(private readonly prisma:PrismaService ){}
 
-    async create(dto: CreateTaskDto)
+    async create(userId: number, dto: CreateTaskDto)
     {
-
-        const task = {
-            title : dto.title,
-            completed: dto.completed
-        }
-
         await this.prisma.task.create({
             data:{
+                userId: userId,
                 title: dto.title,
                 completed: dto.completed ?? false,
             },
@@ -37,13 +28,17 @@ export class TaskService{
         }
     }
 
-    async findAll(){
-        return this.prisma.task.findMany()
+    async findAll(userId : number){
+        return this.prisma.task.findMany({
+            where: {
+                userId: userId,
+            },
+        })
     }
 
-    async findOne(id:number){
+    async findOne(id:number, userId:number){
         const task = await this.prisma.task.findUnique({
-            where : {id : id}
+            where : {id,userId}
         })
 
         if(!task){
@@ -53,10 +48,10 @@ export class TaskService{
         return task
     }
 
-    async update(id:number, dto:UpdateTaskDto )
+    async update(userId : number, id:number, dto:UpdateTaskDto )
     {
         const task = await this.prisma.task.update({
-            where : {id : id},
+            where : {id , userId},
             data:{
                 title     : dto.title,
                 completed : dto.completed
@@ -70,8 +65,8 @@ export class TaskService{
 
     }
 
-    async remove(id:number){
-        this.findOne(id)
+    async remove(userId:number, id:number){
+        this.findOne(id,userId)
 
         const task = await this.prisma.task.delete(
             {
